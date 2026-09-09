@@ -15,13 +15,8 @@ import com.thelightphone.sdk.ui.LightTextVariant
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 
 /**
- * Settings-row toggle: the SDK's own TOGGLE_ON/TOGGLE_OFF glyphs on the left, label (plus an
- * optional description subtitle) on the right.
- *
- * The icon selection is intentionally inverted from the glyph names: LightIcons.TOGGLE_ON's
- * knob actually renders on the left of the track and TOGGLE_OFF's on the right (checked the
- * raw vector paths in ic_toggle_on_white.xml/ic_toggle_off_white.xml directly) — backwards from
- * the near-universal "right = on" switch convention every other toggle uses.
+ * Settings-row toggle: the SDK's own TOGGLE_STATE_ON/TOGGLE_STATE_OFF glyphs on the left, label
+ * (plus an optional description subtitle) on the right.
  */
 @Composable
 fun ToggleSwitch(
@@ -40,7 +35,7 @@ fun ToggleSwitch(
         LightIcon(
             // 2f matches LightIcon's own default size, and how the SDK's icon gallery
             // (ui-demo's UiDemoIconsScreen) renders every icon, including this one.
-            icon = if (value) LightIcons.TOGGLE_OFF else LightIcons.TOGGLE_ON,
+            icon = if (value) LightIcons.TOGGLE_STATE_ON else LightIcons.TOGGLE_STATE_OFF,
             size = 2f,
             modifier = Modifier.padding(end = 1f.gridUnitsAsDp()),
         )
