@@ -115,12 +115,7 @@ class EmojiToolViewModel(private val recentsStore: RecentsStore) : LightViewMode
         recentsStore.setHorizontalLayout(value)
     }
 
-    fun copySelection() {
-        if (SelectionStore.selected.value.isEmpty()) return
-        // TODO(clipboard): the Light SDK has no clipboard API yet (no LightServiceMethod, and
-        // getSystemService()/Context access are blocked by the plugin's lint rules). Light's
-        // internal team is already working on it — wire the real call in here once it ships,
-        // following the shape of LightServiceMethod.SetRingtone.
+    fun showCopied() {
         _copied.value = true
         viewModelScope.launch {
             delay(COPIED_RESET_DELAY_MS)

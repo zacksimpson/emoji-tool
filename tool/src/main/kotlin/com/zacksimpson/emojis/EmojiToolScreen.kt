@@ -1,5 +1,6 @@
 package com.zacksimpson.emojis
 
+import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -22,8 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +49,7 @@ import com.thelightphone.sdk.ui.LightTopBarCenter
 import com.thelightphone.sdk.ui.designVerticalPxToDp
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 import com.thelightphone.sdk.ui.lightClickable
+import kotlinx.coroutines.launch
 
 private const val HEADER_HEIGHT_GRID_UNITS = 3f
 private const val HEADER_HORIZONTAL_PADDING_GRID_UNITS = 1f
@@ -86,6 +91,18 @@ class EmojiToolScreen(private val sealedActivity: SealedLightActivity) :
         val showMostUsedPreview by viewModel.showMostUsedPreview.collectAsState()
         val horizontalLayout by viewModel.horizontalLayout.collectAsState()
         val searchQuery by viewModel.searchQuery.collectAsState()
+        val clipboard = LocalClipboard.current
+        val scope = rememberCoroutineScope()
+        // android clipboard until the SDK has its own
+        val copySelection: () -> Unit = {
+            val text = SelectionStore.selected.value.joinToString("")
+            if (text.isNotEmpty()) {
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("emoji", text)))
+                    viewModel.showCopied()
+                }
+            }
+        }
         val jumpOffsetPx = with(LocalDensity.current) {
             CATEGORY_JUMP_OFFSET_GRID_UNITS.gridUnitsAsDp().roundToPx()
         }
@@ -106,7 +123,7 @@ class EmojiToolScreen(private val sealedActivity: SealedLightActivity) :
                             horizontalLayout = horizontalLayout,
                             columnState = viewModel.columnState,
                             rowState = viewModel.rowState,
-                            onCopy = viewModel::copySelection,
+                            onCopy = copySelection,
                             onClear = viewModel::clearSelection,
                             onEmojiTap = viewModel::selectEmoji,
                             onOpenRecents = viewModel::openRecents,
@@ -127,7 +144,7 @@ class EmojiToolScreen(private val sealedActivity: SealedLightActivity) :
                             copied = copied,
                             recents = recentsSnapshot,
                             horizontalLayout = horizontalLayout,
-                            onCopy = viewModel::copySelection,
+                            onCopy = copySelection,
                             onClear = viewModel::clearSelection,
                             onEmojiTap = viewModel::selectEmoji,
                             onBack = viewModel::closeToGrid,

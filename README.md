@@ -14,8 +14,7 @@ Browse all emoji organized by category, search by name or keyword. Tap to add em
 - Recents tab: tracks usage counts and recency
 - Optional "Most Used" section on the main screen (Settings), showing your most-used emoji at a glance
 
-> **Known limitation:** the Light SDK doesn't yet expose a clipboard API, so COPY is currently a
-> stub. It'll be wired up once the SDK supports it.
+> COPY uses the Android clipboard for now, since the Light SDK doesn't have a clipboard API yet.
 
 ---
 
