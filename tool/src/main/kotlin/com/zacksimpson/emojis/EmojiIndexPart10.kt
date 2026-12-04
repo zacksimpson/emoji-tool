@@ -1,7 +1,6 @@
 package com.zacksimpson.emojis
 
-// generated, do not hand-edit
-// Part 11/13 of EMOJI_INDEX, split across files so each file's <clinit> stays under the JVM's 64KB method size limit.
+// part 11/13, split up to stay under the JVM's 64KB method limit
 internal val EMOJI_INDEX_PART_10: List<EmojiEntry> = listOf(
     EmojiEntry("🈯", "Japanese reserved button", listOf("reserved", "ideograph", "Japanese", "Japanese reserved button", "?")),
     EmojiEntry("🉐", "Japanese bargain button", listOf("bargain", "ideograph", "Japanese", "Japanese bargain button", "?")),

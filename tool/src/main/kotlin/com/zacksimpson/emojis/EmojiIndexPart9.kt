@@ -1,7 +1,6 @@
 package com.zacksimpson.emojis
 
-// generated, do not hand-edit
-// Part 10/13 of EMOJI_INDEX, split across files so each file's <clinit> stays under the JVM's 64KB method size limit.
+// part 10/13, split up to stay under the JVM's 64KB method limit
 internal val EMOJI_INDEX_PART_9: List<EmojiEntry> = listOf(
     EmojiEntry("🔞", "no one under eighteen", listOf("18", "age restriction", "eighteen", "no one under eighteen", "prohibited", "underage")),
     EmojiEntry("☢", "radioactive", listOf("radioactive", "sign")),

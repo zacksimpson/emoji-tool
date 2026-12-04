@@ -2,8 +2,6 @@ package com.zacksimpson.emojis
 
 data class EmojiEntry(val emoji: String, val name: String, val keywords: List<String>)
 
-// generated, do not hand-edit
-// 1816 emoji with names and keywords, assembled from EmojiIndexPart*.kt
 val EMOJI_INDEX: List<EmojiEntry> =
     EMOJI_INDEX_PART_0 +
     EMOJI_INDEX_PART_1 +

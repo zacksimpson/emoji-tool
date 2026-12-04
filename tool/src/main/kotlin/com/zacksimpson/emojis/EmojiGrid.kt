@@ -125,16 +125,7 @@ private fun LazyListScope.emojiSection(
     }
 }
 
-/**
- * UX experiment: same category ordering as the vertical grid, just laid out as columns you swipe
- * through left-to-right instead of rows you scroll up-through. Each category is one LazyRow item
- * — a label row above that category's own block of columns, scrolling normally with the rest of
- * the content (no sticky/pinned behavior). Cell size matches the vertical grid's exactly (same
- * COLUMNS divisor against screen width) so spacing between emoji looks identical either way; the
- * row count is instead whatever fits the container's actual measured height (via
- * BoxWithConstraints), since forcing a fixed row count here — the way COLUMNS does for the
- * vertical grid's fixed screen width — was shrinking cells and eating into that spacing.
- */
+// row count comes from the measured height, since a fixed count shrank the cell spacing
 @Composable
 private fun EmojiGridHorizontal(
     onEmojiTap: (String) -> Unit,

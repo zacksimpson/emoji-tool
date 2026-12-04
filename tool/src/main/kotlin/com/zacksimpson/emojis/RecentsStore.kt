@@ -91,7 +91,6 @@ class RecentsStore private constructor(private val dataStore: DataStore<Preferen
         }
     }
 
-    /** Suspends until the initial DataStore read has populated counts/recency/settings. */
     suspend fun awaitLoaded() = loaded.await()
 
     fun track(emoji: String) {

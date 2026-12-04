@@ -1,7 +1,6 @@
 package com.zacksimpson.emojis
 
-// generated, do not hand-edit
-// Part 7/13 of EMOJI_INDEX, split across files so each file's <clinit> stays under the JVM's 64KB method size limit.
+// part 7/13, split up to stay under the JVM's 64KB method limit
 internal val EMOJI_INDEX_PART_6: List<EmojiEntry> = listOf(
     EmojiEntry("✈", "airplane", listOf("aeroplane", "airplane")),
     EmojiEntry("🛩", "small airplane", listOf("aeroplane", "airplane", "small airplane")),

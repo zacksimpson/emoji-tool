@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Grid is the app's main/default content — not a "Home tab" among equals. */
 enum class EmojiMode { Grid, Search, Recents, Categories, Settings }
 
 private const val COPIED_RESET_DELAY_MS = 2000L
@@ -31,10 +30,7 @@ class EmojiToolViewModel(private val recentsStore: RecentsStore) : LightViewMode
     val showMostUsedPreview: StateFlow<Boolean> = recentsStore.showMostUsedPreview
     val horizontalLayout: StateFlow<Boolean> = recentsStore.horizontalLayout
 
-    // Both are snapshots, not live views of RecentsStore — refreshed only when arriving at that
-    // screen (including cold start for the Grid's preview), not on every tap while already
-    // sitting there. Otherwise tapping an emoji on the Recents tab would shift it (now most
-    // recent) out from under the next tap.
+    // snapshots taken on arrival. live lists would move emojis out from under the next tap
     private val _mostUsedPreview = MutableStateFlow<List<String>>(emptyList())
     val mostUsedPreview: StateFlow<List<String>> = _mostUsedPreview.asStateFlow()
 

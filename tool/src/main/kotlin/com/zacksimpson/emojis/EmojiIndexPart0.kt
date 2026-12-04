@@ -1,7 +1,6 @@
 package com.zacksimpson.emojis
 
-// generated, do not hand-edit
-// Part 1/13 of EMOJI_INDEX, split across files so each file's <clinit> stays under the JVM's 64KB method size limit.
+// part 1/13, split up to stay under the JVM's 64KB method limit
 internal val EMOJI_INDEX_PART_0: List<EmojiEntry> = listOf(
     EmojiEntry("😀", "grinning face", listOf("face", "grin", "grinning face")),
     EmojiEntry("😃", "grinning face with big eyes", listOf("face", "grinning face with big eyes", "mouth", "open", "smile")),

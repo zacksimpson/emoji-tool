@@ -93,7 +93,7 @@ class EmojiToolScreen(private val sealedActivity: SealedLightActivity) :
         val searchQuery by viewModel.searchQuery.collectAsState()
         val clipboard = LocalClipboard.current
         val scope = rememberCoroutineScope()
-        // android clipboard until the SDK has its own
+        // Android clipboard until the SDK has its own
         val copySelection: () -> Unit = {
             val text = SelectionStore.selected.value.joinToString("")
             if (text.isNotEmpty()) {
@@ -226,11 +226,7 @@ private fun GridModeContent(
     }
 }
 
-/**
- * LightBarButton.Icon (custom icons) renders via a plain Image, not the tint-aware LightIcon
- * composable, so — matching how the SDK's own built-in icons ship white/black pairs — we supply
- * a pre-colored drawable per theme rather than relying on runtime tinting.
- */
+// custom bar icons are not tinted, so each theme needs its own drawable
 @Composable
 private fun recentsIconPainter() = painterResource(
     if (LightThemeTokens.surfaceScheme == LightSurfaceScheme.Dark) {
@@ -350,12 +346,7 @@ private fun SettingsModeContent(
     }
 }
 
-/**
- * Overlaid on top of the screen's Column (positioned just below the header) instead of taking a
- * flow slot inside it — a flow-positioned tray occupies zero height until the first emoji is
- * selected, then suddenly claims space and shifts the whole grid down, misaligning a fast second
- * tap. As an overlay, appearing/disappearing never moves anything underneath it.
- */
+// an overlay, so showing it never shifts the grid under a second tap
 @Composable
 private fun SelectionTray(selected: List<String>, narrowColumns: Boolean = false) {
     if (selected.isEmpty()) return

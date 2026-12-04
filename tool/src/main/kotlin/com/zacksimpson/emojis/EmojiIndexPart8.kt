@@ -1,7 +1,6 @@
 package com.zacksimpson.emojis
 
-// generated, do not hand-edit
-// Part 9/13 of EMOJI_INDEX, split across files so each file's <clinit> stays under the JVM's 64KB method size limit.
+// part 9/13, split up to stay under the JVM's 64KB method limit
 internal val EMOJI_INDEX_PART_8: List<EmojiEntry> = listOf(
     EmojiEntry("🏷", "label", listOf("label")),
     EmojiEntry("💰", "money bag", listOf("bag", "dollar", "money", "moneybag")),
