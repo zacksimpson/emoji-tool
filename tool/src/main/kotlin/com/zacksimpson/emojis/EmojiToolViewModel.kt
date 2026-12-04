@@ -1,5 +1,7 @@
 package com.zacksimpson.emojis
 
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.lifecycle.viewModelScope
 import com.thelightphone.sdk.LightViewModel
 import kotlinx.coroutines.delay
@@ -9,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Grid is the app's main/default content — not a "Home tab" among equals. */
-enum class EmojiMode { Grid, Search, Recents, Settings }
+enum class EmojiMode { Grid, Search, Recents, Categories, Settings }
 
 private const val COPIED_RESET_DELAY_MS = 2000L
 
@@ -22,6 +24,9 @@ class EmojiToolViewModel(private val recentsStore: RecentsStore) : LightViewMode
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    val gridState = LazyGridState()
+    val rowState = LazyListState()
 
     val sortMode: StateFlow<SortMode> = recentsStore.sortMode
     val showMostUsedPreview: StateFlow<Boolean> = recentsStore.showMostUsedPreview
@@ -58,11 +63,30 @@ class EmojiToolViewModel(private val recentsStore: RecentsStore) : LightViewMode
         _mode.value = EmojiMode.Recents
     }
 
+    fun openCategories() {
+        _mode.value = EmojiMode.Categories
+    }
+
+    // backing out of the list keeps your place, unlike closeToGrid
+    fun closeCategories() {
+        _mode.value = EmojiMode.Grid
+    }
+
+    // topOffsetPx drops the header below where the selection tray sits
+    fun jumpToCategory(category: Int, topOffsetPx: Int) {
+        val mostUsedCount = if (showMostUsedPreview.value) _mostUsedPreview.value.size else 0
+        gridState.requestScrollToItem(verticalCategoryPosition(category, mostUsedCount), -topOffsetPx)
+        rowState.requestScrollToItem(horizontalCategoryPosition(category, mostUsedCount))
+        _mode.value = EmojiMode.Grid
+    }
+
     fun openSettings() {
         _mode.value = EmojiMode.Settings
     }
 
     fun closeToGrid() {
+        gridState.requestScrollToItem(0)
+        rowState.requestScrollToItem(0)
         _mostUsedPreview.value = recentsStore.mostUsedPreview.value
         _mode.value = EmojiMode.Grid
     }

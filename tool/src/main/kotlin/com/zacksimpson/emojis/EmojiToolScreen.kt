@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import com.thelightphone.sdk.InitialScreen
@@ -49,6 +52,7 @@ private const val HEADER_HORIZONTAL_PADDING_GRID_UNITS = 1f
 private const val SELECTION_UNDERLINE_THICKNESS_PX = 4f
 // wider than the grid padding so the line ends with the outer emojis, not their cells
 private const val SELECTION_HORIZONTAL_PADDING_GRID_UNITS = 2f
+private const val CATEGORY_JUMP_OFFSET_GRID_UNITS = 4f
 
 @InitialScreen
 class EmojiToolScreen(private val sealedActivity: SealedLightActivity) :
@@ -83,6 +87,9 @@ class EmojiToolScreen(private val sealedActivity: SealedLightActivity) :
         val showMostUsedPreview by viewModel.showMostUsedPreview.collectAsState()
         val horizontalLayout by viewModel.horizontalLayout.collectAsState()
         val searchQuery by viewModel.searchQuery.collectAsState()
+        val jumpOffsetPx = with(LocalDensity.current) {
+            CATEGORY_JUMP_OFFSET_GRID_UNITS.gridUnitsAsDp().roundToPx()
+        }
 
         CompositionLocalProvider(LocalLightVibrator provides sealedActivity.vibrator) {
             LightTheme(colors = themeColors) {
@@ -98,10 +105,13 @@ class EmojiToolScreen(private val sealedActivity: SealedLightActivity) :
                             showMostUsedPreview = showMostUsedPreview,
                             mostUsedPreview = mostUsedPreview,
                             horizontalLayout = horizontalLayout,
+                            gridState = viewModel.gridState,
+                            rowState = viewModel.rowState,
                             onCopy = viewModel::copySelection,
                             onClear = viewModel::clearSelection,
                             onEmojiTap = viewModel::selectEmoji,
                             onOpenRecents = viewModel::openRecents,
+                            onOpenCategories = viewModel::openCategories,
                             onOpenSearch = { editSearchQuery("") },
                             onOpenSettings = viewModel::openSettings,
                         )
@@ -121,6 +131,11 @@ class EmojiToolScreen(private val sealedActivity: SealedLightActivity) :
                             onClear = viewModel::clearSelection,
                             onEmojiTap = viewModel::selectEmoji,
                             onBack = viewModel::closeToGrid,
+                        )
+
+                        EmojiMode.Categories -> CategoryListContent(
+                            onBack = viewModel::closeCategories,
+                            onCategoryTap = { viewModel.jumpToCategory(it, jumpOffsetPx) },
                         )
 
                         EmojiMode.Settings -> SettingsModeContent(
@@ -144,10 +159,13 @@ private fun GridModeContent(
     showMostUsedPreview: Boolean,
     mostUsedPreview: List<String>,
     horizontalLayout: Boolean,
+    gridState: LazyGridState,
+    rowState: LazyListState,
     onCopy: () -> Unit,
     onClear: () -> Unit,
     onEmojiTap: (String) -> Unit,
     onOpenRecents: () -> Unit,
+    onOpenCategories: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -165,6 +183,8 @@ private fun GridModeContent(
                 showMostUsedPreview = showMostUsedPreview,
                 mostUsedPreview = mostUsedPreview,
                 horizontalLayout = horizontalLayout,
+                gridState = gridState,
+                rowState = rowState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -177,6 +197,7 @@ private fun GridModeContent(
                         onClick = onOpenRecents,
                         contentDescription = "Recents",
                     ),
+                    LightBarButton.LightIcon(icon = LightIcons.LIST, onClick = onOpenCategories),
                     LightBarButton.LightIcon(icon = LightIcons.SEARCH, onClick = onOpenSearch),
                     LightBarButton.LightIcon(icon = LightIcons.SETTINGS, onClick = onOpenSettings),
                 ),

@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
@@ -26,18 +28,29 @@ private const val COLUMNS = 6
 private const val PADDING_GRID_UNITS = 1f
 private const val HORIZONTAL_HEADER_HEIGHT_GRID_UNITS = 3f
 
+// these mirror the item order each layout builds below
+fun verticalCategoryPosition(category: Int, mostUsedCount: Int): Int {
+    val mostUsedItems = if (mostUsedCount > 0) mostUsedCount + 1 else 0
+    return mostUsedItems + EMOJI_CATEGORIES.take(category).sumOf { it.emojis.size + 1 }
+}
+
+fun horizontalCategoryPosition(category: Int, mostUsedCount: Int): Int =
+    if (mostUsedCount > 0) category + 1 else category
+
 @Composable
 fun EmojiGrid(
     onEmojiTap: (String) -> Unit,
     showMostUsedPreview: Boolean,
     mostUsedPreview: List<String>,
     horizontalLayout: Boolean,
+    gridState: LazyGridState,
+    rowState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     if (horizontalLayout) {
-        EmojiGridHorizontal(onEmojiTap, showMostUsedPreview, mostUsedPreview, modifier)
+        EmojiGridHorizontal(onEmojiTap, showMostUsedPreview, mostUsedPreview, rowState, modifier)
     } else {
-        EmojiGridVertical(onEmojiTap, showMostUsedPreview, mostUsedPreview, modifier)
+        EmojiGridVertical(onEmojiTap, showMostUsedPreview, mostUsedPreview, gridState, modifier)
     }
 }
 
@@ -46,6 +59,7 @@ private fun EmojiGridVertical(
     onEmojiTap: (String) -> Unit,
     showMostUsedPreview: Boolean,
     mostUsedPreview: List<String>,
+    state: LazyGridState,
     modifier: Modifier,
 ) {
     val padding = PADDING_GRID_UNITS.gridUnitsAsDp()
@@ -53,6 +67,7 @@ private fun EmojiGridVertical(
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(COLUMNS),
+        state = state,
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = padding),
     ) {
@@ -99,6 +114,7 @@ private fun EmojiGridHorizontal(
     onEmojiTap: (String) -> Unit,
     showMostUsedPreview: Boolean,
     mostUsedPreview: List<String>,
+    state: LazyListState,
     modifier: Modifier,
 ) {
     val padding = PADDING_GRID_UNITS.gridUnitsAsDp()
@@ -110,6 +126,7 @@ private fun EmojiGridHorizontal(
         val rows = (availableHeight / cellSize).toInt().coerceAtLeast(1)
 
         LazyRow(
+            state = state,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = padding, vertical = padding),
         ) {

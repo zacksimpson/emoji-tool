@@ -49,7 +49,7 @@ sdk/.gitkeep              — placeholder so Gradle's structural `:sdk` parent p
 ## Architecture
 
 - **Single screen, mode-switching, not multi-screen navigation.** `EmojiToolScreen` is the app's
-  only `@InitialScreen`; `EmojiToolViewModel` holds an `EmojiMode` (`Grid`/`Search`/`Recents`/
+  only `@InitialScreen`; `EmojiToolViewModel` holds an `EmojiMode` (`Grid`/`Search`/`Recents`/`Categories`/
   `Settings`) that swaps rendered content. `LightScreen.navigateTo()` pushes a real back-stack
   entry, so using it for tab-like switching between our four "screens" would grow the stack every
   time the user tapped between them — this way it doesn't. `navigateTo` is unused; every drill-in

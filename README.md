@@ -9,6 +9,7 @@ Browse all emoji organized by category, search by name or keyword. Tap to add em
 ## Features
 
 - Full emoji set organized by category, plus search by name or keyword
+- List button on the main screen jumps the grid to any category
 - Tap any emoji to add it to your selection tray; COPY copies the selection, CLEAR resets it
 - Recents tab: tracks usage counts and recency
 - Optional "Most Used" section on the main screen (Settings), showing your most-used emoji at a glance
