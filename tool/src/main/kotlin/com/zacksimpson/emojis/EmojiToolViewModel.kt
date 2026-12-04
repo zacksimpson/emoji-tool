@@ -20,16 +20,19 @@ class EmojiToolViewModel(private val recentsStore: RecentsStore) : LightViewMode
     private val _copied = MutableStateFlow(false)
     val copied: StateFlow<Boolean> = _copied.asStateFlow()
 
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
     val sortMode: StateFlow<SortMode> = recentsStore.sortMode
-    val showTopUsedPreview: StateFlow<Boolean> = recentsStore.showTopUsedPreview
+    val showMostUsedPreview: StateFlow<Boolean> = recentsStore.showMostUsedPreview
     val horizontalLayout: StateFlow<Boolean> = recentsStore.horizontalLayout
 
     // Both are snapshots, not live views of RecentsStore — refreshed only when arriving at that
     // screen (including cold start for the Grid's preview), not on every tap while already
     // sitting there. Otherwise tapping an emoji on the Recents tab would shift it (now most
     // recent) out from under the next tap.
-    private val _topUsedPreview = MutableStateFlow<List<String>>(emptyList())
-    val topUsedPreview: StateFlow<List<String>> = _topUsedPreview.asStateFlow()
+    private val _mostUsedPreview = MutableStateFlow<List<String>>(emptyList())
+    val mostUsedPreview: StateFlow<List<String>> = _mostUsedPreview.asStateFlow()
 
     private val _recentsSnapshot = MutableStateFlow<List<String>>(emptyList())
     val recentsSnapshot: StateFlow<List<String>> = _recentsSnapshot.asStateFlow()
@@ -37,11 +40,16 @@ class EmojiToolViewModel(private val recentsStore: RecentsStore) : LightViewMode
     init {
         viewModelScope.launch {
             recentsStore.awaitLoaded()
-            _topUsedPreview.value = recentsStore.topUsedPreview.value
+            _mostUsedPreview.value = recentsStore.mostUsedPreview.value
         }
     }
 
-    fun openSearch() {
+    fun showSearchResults(query: String) {
+        if (query.isBlank()) {
+            closeToGrid()
+            return
+        }
+        _searchQuery.value = query
         _mode.value = EmojiMode.Search
     }
 
@@ -55,7 +63,7 @@ class EmojiToolViewModel(private val recentsStore: RecentsStore) : LightViewMode
     }
 
     fun closeToGrid() {
-        _topUsedPreview.value = recentsStore.topUsedPreview.value
+        _mostUsedPreview.value = recentsStore.mostUsedPreview.value
         _mode.value = EmojiMode.Grid
     }
 
@@ -76,8 +84,8 @@ class EmojiToolViewModel(private val recentsStore: RecentsStore) : LightViewMode
         recentsStore.setSortMode(mode)
     }
 
-    fun setShowTopUsedPreview(value: Boolean) {
-        recentsStore.setShowTopUsedPreview(value)
+    fun setShowMostUsedPreview(value: Boolean) {
+        recentsStore.setShowMostUsedPreview(value)
     }
 
     fun setHorizontalLayout(value: Boolean) {

@@ -4,11 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * In-memory only (never persisted across process restarts).
- * Lives outside any ViewModel because LightScreen gives every screen instance a fresh ViewModelStore,
- * but selection needs to survive switching between tabs.
- */
+// in memory only. lives outside the ViewModel so it survives mode switches
 object SelectionStore {
     private val _selected = MutableStateFlow<List<String>>(emptyList())
     val selected: StateFlow<List<String>> = _selected.asStateFlow()

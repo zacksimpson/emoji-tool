@@ -8,11 +8,11 @@ Browse all emoji organized by category, search by name or keyword. Tap to add em
 
 ## Features
 
-- Full emoji set organized by category, plus a dedicated Search screen that filters live as you type
+- Full emoji set organized by category, plus search by name or keyword
 - Tap any emoji to add it to your selection tray; COPY copies the selection, CLEAR resets it
 - Recents tab: tracks usage counts and recency
-- Optional "Top Used" section on the main screen (Settings), showing your most-used emoji at a glance
-- 
+- Optional "Most Used" section on the main screen (Settings), showing your most-used emoji at a glance
+
 > **Known limitation:** the Light SDK doesn't yet expose a clipboard API, so COPY is currently a
 > stub. It'll be wired up once the SDK supports it.
 
@@ -43,7 +43,7 @@ git submodule update --init
 
 ## Installing on Light Phone III
 
-Once Light's tool-distribution pipeline is live, this will be installable directly from the Light dashboard/Obtainium. Until then, sideload a debug/release build via `adb install`.
+Once Light's tool-distribution pipeline is live, this will be installable directly from the Light dashboard. Until then, sideload a debug/release build via `adb install`.
 
 ---
 

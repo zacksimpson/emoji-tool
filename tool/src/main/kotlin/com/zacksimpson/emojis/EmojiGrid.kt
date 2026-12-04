@@ -29,23 +29,23 @@ private const val HORIZONTAL_HEADER_HEIGHT_GRID_UNITS = 3f
 @Composable
 fun EmojiGrid(
     onEmojiTap: (String) -> Unit,
-    showTopUsedPreview: Boolean,
-    topUsedPreview: List<String>,
+    showMostUsedPreview: Boolean,
+    mostUsedPreview: List<String>,
     horizontalLayout: Boolean,
     modifier: Modifier = Modifier,
 ) {
     if (horizontalLayout) {
-        EmojiGridHorizontal(onEmojiTap, showTopUsedPreview, topUsedPreview, modifier)
+        EmojiGridHorizontal(onEmojiTap, showMostUsedPreview, mostUsedPreview, modifier)
     } else {
-        EmojiGridVertical(onEmojiTap, showTopUsedPreview, topUsedPreview, modifier)
+        EmojiGridVertical(onEmojiTap, showMostUsedPreview, mostUsedPreview, modifier)
     }
 }
 
 @Composable
 private fun EmojiGridVertical(
     onEmojiTap: (String) -> Unit,
-    showTopUsedPreview: Boolean,
-    topUsedPreview: List<String>,
+    showMostUsedPreview: Boolean,
+    mostUsedPreview: List<String>,
     modifier: Modifier,
 ) {
     val padding = PADDING_GRID_UNITS.gridUnitsAsDp()
@@ -56,13 +56,13 @@ private fun EmojiGridVertical(
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = padding),
     ) {
-        if (showTopUsedPreview && topUsedPreview.isNotEmpty()) {
-            item(key = "header-top-used", span = { GridItemSpan(maxLineSpan) }) {
-                SectionHeaderRow("Top Used")
+        if (showMostUsedPreview && mostUsedPreview.isNotEmpty()) {
+            item(key = "header-most-used", span = { GridItemSpan(maxLineSpan) }) {
+                SectionHeaderRow("Most Used")
             }
             itemsIndexed(
-                items = topUsedPreview,
-                key = { index, _ -> "top-used-$index" },
+                items = mostUsedPreview,
+                key = { index, _ -> "most-used-$index" },
             ) { _, emoji ->
                 EmojiCell(emoji = emoji, cellSize = cellSize, onClick = { onEmojiTap(emoji) })
             }
@@ -97,8 +97,8 @@ private fun EmojiGridVertical(
 @Composable
 private fun EmojiGridHorizontal(
     onEmojiTap: (String) -> Unit,
-    showTopUsedPreview: Boolean,
-    topUsedPreview: List<String>,
+    showMostUsedPreview: Boolean,
+    mostUsedPreview: List<String>,
     modifier: Modifier,
 ) {
     val padding = PADDING_GRID_UNITS.gridUnitsAsDp()
@@ -113,11 +113,11 @@ private fun EmojiGridHorizontal(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = padding, vertical = padding),
         ) {
-            if (showTopUsedPreview && topUsedPreview.isNotEmpty()) {
-                item(key = "top-used") {
+            if (showMostUsedPreview && mostUsedPreview.isNotEmpty()) {
+                item(key = "most-used") {
                     CategoryColumnBlock(
-                        label = "Top Used",
-                        emojis = topUsedPreview,
+                        label = "Most Used",
+                        emojis = mostUsedPreview,
                         cellSize = cellSize,
                         rows = rows,
                         headerHeight = headerHeight,

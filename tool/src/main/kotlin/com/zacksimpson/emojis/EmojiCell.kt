@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -20,7 +21,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.thelightphone.sdk.LightVibrator
+import com.thelightphone.sdk.ui.LocalHapticsEnabled
 import com.thelightphone.sdk.ui.designVerticalPxToSp
+
+// LocalContext is blocked in tool code, so the screen provides the vibrator
+val LocalLightVibrator = staticCompositionLocalOf<LightVibrator?> { null }
 
 private const val EMOJI_FONT_SIZE_PX = 34f
 
@@ -56,6 +62,8 @@ fun EmojiCell(
 ) {
     var isPressed by remember { mutableStateOf(false) }
     val currentOnClick = rememberUpdatedState(onClick)
+    val vibrator = LocalLightVibrator.current
+    val hapticsEnabled = rememberUpdatedState(LocalHapticsEnabled.current)
 
     Box(
         modifier = modifier
@@ -63,6 +71,7 @@ fun EmojiCell(
             .pointerInput(emoji) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
+                    if (hapticsEnabled.value) vibrator?.click()
                     isPressed = true
                     val up = waitForUpOrCancellation()
                     isPressed = false

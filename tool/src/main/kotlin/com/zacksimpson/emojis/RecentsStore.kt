@@ -22,7 +22,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-enum class SortMode { TopUsed, MostRecent }
+enum class SortMode { MostUsed, MostRecent }
 
 private const val MAX_DISPLAY = 24
 private const val PREVIEW_DISPLAY = 12
@@ -35,18 +35,11 @@ private data class RecentsData(
 
 private val SortMode.storageValue: String
     get() = when (this) {
-        SortMode.TopUsed -> "top-used"
+        SortMode.MostUsed -> "top-used"
         SortMode.MostRecent -> "most-recent"
     }
 
-/**
- * Usage counts + a most-recent-first list, both persisted,
- * with the displayed list derived from whichever the user picked in Settings. A singleton (not a
- * ViewModel) because it needs to survive EmojiToolScreen's own ViewModel being torn down and
- * recreated, exactly like SelectionStore — but unlike SelectionStore this one needs the SDK's
- * DataStore, which is only reachable from a LightScreen, hence the authenticator-style
- * getInstance(provider) lazy-init pattern.
- */
+// singleton so it outlives the ViewModel. lazy because DataStore is only reachable from a LightScreen
 class RecentsStore private constructor(private val dataStore: DataStore<Preferences>) {
     private val json = Json { ignoreUnknownKeys = true }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -56,8 +49,8 @@ class RecentsStore private constructor(private val dataStore: DataStore<Preferen
     private val _sortMode = MutableStateFlow(SortMode.MostRecent)
     val sortMode: StateFlow<SortMode> = _sortMode.asStateFlow()
 
-    private val _showTopUsedPreview = MutableStateFlow(false)
-    val showTopUsedPreview: StateFlow<Boolean> = _showTopUsedPreview.asStateFlow()
+    private val _showMostUsedPreview = MutableStateFlow(false)
+    val showMostUsedPreview: StateFlow<Boolean> = _showMostUsedPreview.asStateFlow()
 
     private val _horizontalLayout = MutableStateFlow(false)
     val horizontalLayout: StateFlow<Boolean> = _horizontalLayout.asStateFlow()
@@ -65,7 +58,7 @@ class RecentsStore private constructor(private val dataStore: DataStore<Preferen
     val recents: StateFlow<List<String>> =
         combine(_counts, _recency, _sortMode) { counts, recency, mode ->
             when (mode) {
-                SortMode.TopUsed -> counts.entries
+                SortMode.MostUsed -> counts.entries
                     .sortedByDescending { it.value }
                     .take(MAX_DISPLAY)
                     .map { it.key }
@@ -73,9 +66,8 @@ class RecentsStore private constructor(private val dataStore: DataStore<Preferen
             }
         }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    // Always ranked by count, independent of sortMode — the Grid screen's "Top Used" preview
-    // section means literally that, regardless of how the user has the Recents tab sorted.
-    val topUsedPreview: StateFlow<List<String>> = _counts
+    // always by count, whatever sort mode the Recents tab uses
+    val mostUsedPreview: StateFlow<List<String>> = _counts
         .map { counts -> counts.entries.sortedByDescending { it.value }.take(PREVIEW_DISPLAY).map { it.key } }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
@@ -93,7 +85,7 @@ class RecentsStore private constructor(private val dataStore: DataStore<Preferen
             prefs[SORT_MODE_KEY]?.let { raw ->
                 SortMode.entries.find { mode -> mode.storageValue == raw }?.let { _sortMode.value = it }
             }
-            prefs[SHOW_TOP_USED_PREVIEW_KEY]?.let { _showTopUsedPreview.value = it }
+            prefs[SHOW_MOST_USED_PREVIEW_KEY]?.let { _showMostUsedPreview.value = it }
             prefs[HORIZONTAL_LAYOUT_KEY]?.let { _horizontalLayout.value = it }
             loaded.complete(Unit)
         }
@@ -123,10 +115,10 @@ class RecentsStore private constructor(private val dataStore: DataStore<Preferen
         }
     }
 
-    fun setShowTopUsedPreview(value: Boolean) {
-        _showTopUsedPreview.value = value
+    fun setShowMostUsedPreview(value: Boolean) {
+        _showMostUsedPreview.value = value
         scope.launch {
-            dataStore.edit { it[SHOW_TOP_USED_PREVIEW_KEY] = value }
+            dataStore.edit { it[SHOW_MOST_USED_PREVIEW_KEY] = value }
         }
     }
 
@@ -146,7 +138,7 @@ class RecentsStore private constructor(private val dataStore: DataStore<Preferen
     companion object {
         private val RECENTS_DATA_KEY = stringPreferencesKey("recents_data")
         private val SORT_MODE_KEY = stringPreferencesKey("recents_sort_mode")
-        private val SHOW_TOP_USED_PREVIEW_KEY = booleanPreferencesKey("show_top_used_preview")
+        private val SHOW_MOST_USED_PREVIEW_KEY = booleanPreferencesKey("show_top_used_preview")
         private val HORIZONTAL_LAYOUT_KEY = booleanPreferencesKey("horizontal_layout")
 
         @Volatile

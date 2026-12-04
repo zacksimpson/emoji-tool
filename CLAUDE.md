@@ -44,7 +44,7 @@ sdk/.gitkeep              — placeholder so Gradle's structural `:sdk` parent p
   the tint-aware `LightIcon` composable — unlike `LightBarButton.LightIcon`, it won't auto-tint.
 - `LightIcons.TOGGLE_STATE_ON`/`TOGGLE_STATE_OFF` (renamed from `TOGGLE_ON`/`TOGGLE_OFF` upstream)
   render correctly as of the SDK's `3fa2281` — no inversion needed. Their intended size is `2f`
-  (matches `LightIcon`'s own default and how the SDK's icon gallery renders every icon).
+  (`LightIcon`'s own default).
 
 ## Architecture
 
@@ -58,26 +58,23 @@ sdk/.gitkeep              — placeholder so Gradle's structural `:sdk` parent p
   gives every screen instance a fresh `ViewModelStore`, so state that must outlive a single
   screen's ViewModel can't live there:
   - `SelectionStore` — in-memory only (never persisted).
-  - `RecentsStore` — DataStore-backed (usage counts, recency, sort mode, the "show top used
-    preview" setting), behind an authenticator-example-style `getInstance(dataStoreProvider)`
-    lazy singleton, since it needs `SealedLightContext.dataStore`, which is only reachable from
+  - `RecentsStore` — DataStore-backed (usage counts, recency, sort mode, the "show most used
+    preview" setting), behind a lazy `getInstance(dataStoreProvider)`
+    singleton, since it needs `SealedLightContext.dataStore`, which is only reachable from
     inside a `LightScreen`.
 - **`EmojiCell`'s tap handling is a raw `pointerInput` gesture**, not `Modifier.clickable`:
   `clickable` delays/suppresses its press interaction inside scrollable containers (to avoid a
   ripple flash during scroll flings), so a fast tap inside the `LazyVerticalGrid` never reported
   `isPressed` in time for the press-scale animation to render. The gesture mirrors the LP3
   keyboard's own `keyInput` modifier (`awaitFirstDown` → `waitForUpOrCancellation`).
-- **Search is a custom screen, not `LightTextInputEditor`** — that component is a submit-only flow
-  (type, hit search/Return, see results on a different screen), which doesn't fit live-as-you-type
-  filtering. Built from lower-level primitives instead: `LightEmbeddedLp3Keyboard` + our own
-  `Lp3RepeatableKeyboardCallback` implementation (the SDK's own `TextInputKeyboardCallback` is
-  `internal` to `sdk:ui`, not reusable from `:tool`) driving a `TextFieldState` that the results
-  grid and query-text display both read directly.
+- **Search types through the SDK's `editText`**, which opens the keyboard full screen. The search
+  icon opens it straight away, submitting switches to the `Search` results mode, and tapping the
+  query there edits it. Cancelling leaves you where you were. The query lives in the ViewModel so
+  it survives the editor taking over the screen. Auto-caps is off.
 - **`EMOJI_INDEX` (the ~1800-entry search index) is split across 13 `EmojiIndexPart*.kt` files.**
   Kotlin merges every top-level `val` initializer in one file into a single `<clinit>`, and one
-  file with all ~1800 entries blows the JVM's 64KB per-method bytecode limit.
-  Regenerate by hand if the
-  emoji set ever needs updating. Do not hand-edit the generated files.
+  file with all ~1800 entries blows the JVM's 64KB per-method bytecode limit. Do not hand-edit
+  the generated files.
 - **Clipboard has no SDK support yet.** `EmojiToolViewModel.copySelection()` is a stub with a
   `TODO(clipboard)` — Light's internal team is aware and working on it. Wire in the real call
   (following the shape of `LightServiceMethod.SetRingtone`) once it ships.
@@ -101,3 +98,21 @@ just debug-build overhead.
 `tool/lighttool.toml` holds the tool id, label, version, and permissions — Light's build server
 generates the manifest from it; there's no hand-written `AndroidManifest.xml`. Bump `versionCode`
 for every build submitted to Light.
+
+Keep these in lockstep with the `light-sdk` submodule whenever it's bumped — the build server
+compiles `tool/` against its own pinned SDK copy, so drift here means local builds stop matching
+what Light ships:
+
+- `gradle.properties` `sdkVersion` = the submodule's release tag (the server picks its builder
+  image from this).
+- `gradle/libs.versions.toml` = a straight copy of `light-sdk/gradle/libs.versions.toml`.
+- Root `build.gradle.kts` `minSdk`/`targetSdk` = the SDK root's values (currently 34/34).
+- `serverPackage` in `lighttool.toml` must be `com.lightos`; the build server rejects anything
+  else.
+- `permissions` stays empty and the tool makes no network calls (Light's guidelines require clear
+  disclosure of any data leaving the device). The merged manifest still lists INTERNET/CAMERA/
+  etc., but those are inherited from the SDK libraries' own manifests — the baseline every Light
+  tool carries — not declared by us.
+
+Use `lightClickable` (not Material `clickable`) for anything tappable outside the emoji cells —
+it's the SDK's no-press-indication, haptic-on-finger-down convention.

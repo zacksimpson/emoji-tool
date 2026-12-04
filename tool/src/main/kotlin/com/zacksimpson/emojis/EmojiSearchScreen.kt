@@ -12,22 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import com.thelightphone.lp3Keyboard.ui.LayoutOptions
-import com.thelightphone.lp3Keyboard.ui.layout.Layout
-import com.thelightphone.lp3Keyboard.ui.viewmodel.EnQwertyLp3KeyboardViewModel
-import com.thelightphone.sdk.rememberKeyboardOptions
 import com.thelightphone.sdk.ui.LightBarButton
 import com.thelightphone.sdk.ui.LightText
 import com.thelightphone.sdk.ui.LightTextVariant
@@ -37,7 +27,6 @@ import com.thelightphone.sdk.ui.LightIcons
 import com.thelightphone.sdk.ui.LightThemeTokens
 import com.thelightphone.sdk.ui.designVerticalPxToDp
 import com.thelightphone.sdk.ui.gridUnitsAsDp
-import com.thelightphone.sdk.ui.keyboard.LightEmbeddedLp3Keyboard
 import com.thelightphone.sdk.ui.lightClickable
 
 private const val QUERY_UNDERLINE_THICKNESS_PX = 3f
@@ -47,36 +36,12 @@ private const val HORIZONTAL_PADDING_GRID_UNITS = 1f
 
 @Composable
 fun EmojiSearchContent(
+    query: String,
     onBack: () -> Unit,
+    onEditQuery: () -> Unit,
     onEmojiTap: (String) -> Unit,
 ) {
-    val textFieldState = rememberTextFieldState("")
-    val keyboardOptionsFlow = rememberKeyboardOptions()
-    val results by remember {
-        derivedStateOf { searchEmoji(textFieldState.text.toString()) }
-    }
-
-    var keyboardVisible by remember { mutableStateOf(true) }
-
-    val callback = remember(textFieldState) {
-        EmojiSearchInputCallback(textFieldState, onClose = { keyboardVisible = false })
-    }
-    // Constructed directly (not via the ViewModelProvider/viewModel() composable) so it's
-    // recreated fresh every time this composable enters composition, matching callback's and
-    // textFieldState's lifetime. Going through viewModel() with a constant key would cache it
-    // in the screen-level ViewModelStore forever — after the first Search visit, every later
-    // visit would keep reusing that first instance, still wired to an already-disposed
-    // TextFieldState, leaving the keyboard visually present but functionally dead.
-    val keyboardViewModel = remember(callback, keyboardOptionsFlow) {
-        EnQwertyLp3KeyboardViewModel<Unit>(
-            callback,
-            keyboardOptionsFlow = keyboardOptionsFlow,
-            // Always show the close key, on every sub-layout (letters/numbers/symbols/emoji) —
-            // unlike a submit-flow screen (e.g. LightTextInputEditor), this screen wants the
-            // keyboard collapsible at any time so more results are visible.
-            optionsForLayout = { _: Layout -> LayoutOptions(displayCloseButton = true) },
-        )
-    }
+    val results = remember(query) { searchEmoji(query) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         LightTopBar(
@@ -85,23 +50,16 @@ fun EmojiSearchContent(
             modifier = Modifier.padding(bottom = 1f.gridUnitsAsDp()),
         )
 
-        QueryDisplay(
-            query = textFieldState.text.toString(),
-            onClick = { keyboardVisible = true },
-        )
+        QueryDisplay(query = query, onClick = onEditQuery)
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (textFieldState.text.isNotEmpty() && results.isEmpty()) {
+            if (results.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     LightText(text = "No results", variant = LightTextVariant.Copy, align = TextAlign.Center)
                 }
-            } else if (results.isNotEmpty()) {
+            } else {
                 SearchResultsGrid(results = results, onEmojiTap = onEmojiTap)
             }
-        }
-
-        if (keyboardVisible) {
-            LightEmbeddedLp3Keyboard(viewModel = keyboardViewModel)
         }
     }
 }

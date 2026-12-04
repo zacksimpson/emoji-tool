@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.thelightphone.sdk.InitialScreen
 import com.thelightphone.sdk.LightScreen
 import com.thelightphone.sdk.SealedLightActivity
+import com.thelightphone.sdk.textentry.LightTextEditResult
 import com.thelightphone.sdk.ui.LightBarButton
 import com.thelightphone.sdk.ui.LightBottomBar
 import com.thelightphone.sdk.ui.LightIcons
@@ -37,14 +40,18 @@ import com.thelightphone.sdk.ui.LightThemeController
 import com.thelightphone.sdk.ui.LightThemeTokens
 import com.thelightphone.sdk.ui.LightTopBar
 import com.thelightphone.sdk.ui.LightTopBarCenter
+import com.thelightphone.sdk.ui.designVerticalPxToDp
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 import com.thelightphone.sdk.ui.lightClickable
 
 private const val HEADER_HEIGHT_GRID_UNITS = 3f
 private const val HEADER_HORIZONTAL_PADDING_GRID_UNITS = 1f
+private const val SELECTION_UNDERLINE_THICKNESS_PX = 4f
+// wider than the grid padding so the line ends with the outer emojis, not their cells
+private const val SELECTION_HORIZONTAL_PADDING_GRID_UNITS = 2f
 
 @InitialScreen
-class EmojiToolScreen(sealedActivity: SealedLightActivity) :
+class EmojiToolScreen(private val sealedActivity: SealedLightActivity) :
     LightScreen<Unit, EmojiToolViewModel>(sealedActivity) {
 
     override val viewModelClass: Class<EmojiToolViewModel>
@@ -53,6 +60,18 @@ class EmojiToolScreen(sealedActivity: SealedLightActivity) :
     override fun createViewModel(): EmojiToolViewModel =
         EmojiToolViewModel(RecentsStore.getInstance { lightContext.dataStore })
 
+    private fun editSearchQuery(query: String) {
+        editText(
+            title = "Search",
+            text = query,
+            singleLine = true,
+            autoCapitalize = false,
+            submitLabel = "DONE",
+        ) { result ->
+            if (result is LightTextEditResult.Submitted) viewModel.showSearchResults(result.text)
+        }
+    }
+
     @Composable
     override fun Content() {
         val themeColors by LightThemeController.colors.collectAsState()
@@ -60,53 +79,58 @@ class EmojiToolScreen(sealedActivity: SealedLightActivity) :
         val selected by SelectionStore.selected.collectAsState()
         val copied by viewModel.copied.collectAsState()
         val recentsSnapshot by viewModel.recentsSnapshot.collectAsState()
-        val topUsedPreview by viewModel.topUsedPreview.collectAsState()
-        val showTopUsedPreview by viewModel.showTopUsedPreview.collectAsState()
+        val mostUsedPreview by viewModel.mostUsedPreview.collectAsState()
+        val showMostUsedPreview by viewModel.showMostUsedPreview.collectAsState()
         val horizontalLayout by viewModel.horizontalLayout.collectAsState()
+        val searchQuery by viewModel.searchQuery.collectAsState()
 
-        LightTheme(colors = themeColors) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(LightThemeTokens.colors.background),
-            ) {
-                when (mode) {
-                    EmojiMode.Grid -> GridModeContent(
-                        selected = selected,
-                        copied = copied,
-                        showTopUsedPreview = showTopUsedPreview,
-                        topUsedPreview = topUsedPreview,
-                        horizontalLayout = horizontalLayout,
-                        onCopy = viewModel::copySelection,
-                        onClear = viewModel::clearSelection,
-                        onEmojiTap = viewModel::selectEmoji,
-                        onOpenRecents = viewModel::openRecents,
-                        onOpenSearch = viewModel::openSearch,
-                        onOpenSettings = viewModel::openSettings,
-                    )
+        CompositionLocalProvider(LocalLightVibrator provides sealedActivity.vibrator) {
+            LightTheme(colors = themeColors) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(LightThemeTokens.colors.background),
+                ) {
+                    when (mode) {
+                        EmojiMode.Grid -> GridModeContent(
+                            selected = selected,
+                            copied = copied,
+                            showMostUsedPreview = showMostUsedPreview,
+                            mostUsedPreview = mostUsedPreview,
+                            horizontalLayout = horizontalLayout,
+                            onCopy = viewModel::copySelection,
+                            onClear = viewModel::clearSelection,
+                            onEmojiTap = viewModel::selectEmoji,
+                            onOpenRecents = viewModel::openRecents,
+                            onOpenSearch = { editSearchQuery("") },
+                            onOpenSettings = viewModel::openSettings,
+                        )
 
-                    EmojiMode.Search -> EmojiSearchContent(
-                        onBack = viewModel::closeToGrid,
-                        onEmojiTap = viewModel::selectEmoji,
-                    )
+                        EmojiMode.Search -> EmojiSearchContent(
+                            query = searchQuery,
+                            onBack = viewModel::closeToGrid,
+                            onEditQuery = { editSearchQuery(searchQuery) },
+                            onEmojiTap = viewModel::selectEmoji,
+                        )
 
-                    EmojiMode.Recents -> RecentsModeContent(
-                        selected = selected,
-                        copied = copied,
-                        recents = recentsSnapshot,
-                        onCopy = viewModel::copySelection,
-                        onClear = viewModel::clearSelection,
-                        onEmojiTap = viewModel::selectEmoji,
-                        onBack = viewModel::closeToGrid,
-                    )
+                        EmojiMode.Recents -> RecentsModeContent(
+                            selected = selected,
+                            copied = copied,
+                            recents = recentsSnapshot,
+                            onCopy = viewModel::copySelection,
+                            onClear = viewModel::clearSelection,
+                            onEmojiTap = viewModel::selectEmoji,
+                            onBack = viewModel::closeToGrid,
+                        )
 
-                    EmojiMode.Settings -> SettingsModeContent(
-                        showTopUsedPreview = showTopUsedPreview,
-                        onShowTopUsedPreviewChange = viewModel::setShowTopUsedPreview,
-                        horizontalLayout = horizontalLayout,
-                        onHorizontalLayoutChange = viewModel::setHorizontalLayout,
-                        onBack = viewModel::closeToGrid,
-                    )
+                        EmojiMode.Settings -> SettingsModeContent(
+                            showMostUsedPreview = showMostUsedPreview,
+                            onShowMostUsedPreviewChange = viewModel::setShowMostUsedPreview,
+                            horizontalLayout = horizontalLayout,
+                            onHorizontalLayoutChange = viewModel::setHorizontalLayout,
+                            onBack = viewModel::closeToGrid,
+                        )
+                    }
                 }
             }
         }
@@ -117,8 +141,8 @@ class EmojiToolScreen(sealedActivity: SealedLightActivity) :
 private fun GridModeContent(
     selected: List<String>,
     copied: Boolean,
-    showTopUsedPreview: Boolean,
-    topUsedPreview: List<String>,
+    showMostUsedPreview: Boolean,
+    mostUsedPreview: List<String>,
     horizontalLayout: Boolean,
     onCopy: () -> Unit,
     onClear: () -> Unit,
@@ -138,8 +162,8 @@ private fun GridModeContent(
 
             EmojiGrid(
                 onEmojiTap = onEmojiTap,
-                showTopUsedPreview = showTopUsedPreview,
-                topUsedPreview = topUsedPreview,
+                showMostUsedPreview = showMostUsedPreview,
+                mostUsedPreview = mostUsedPreview,
                 horizontalLayout = horizontalLayout,
                 modifier = Modifier
                     .weight(1f)
@@ -251,8 +275,8 @@ private fun RecentsGrid(
 
 @Composable
 private fun SettingsModeContent(
-    showTopUsedPreview: Boolean,
-    onShowTopUsedPreviewChange: (Boolean) -> Unit,
+    showMostUsedPreview: Boolean,
+    onShowMostUsedPreviewChange: (Boolean) -> Unit,
     horizontalLayout: Boolean,
     onHorizontalLayoutChange: (Boolean) -> Unit,
     onBack: () -> Unit,
@@ -264,9 +288,9 @@ private fun SettingsModeContent(
             modifier = Modifier.padding(bottom = 1f.gridUnitsAsDp()),
         )
         ToggleSwitch(
-            label = "Show Top Used",
-            value = showTopUsedPreview,
-            onValueChange = onShowTopUsedPreviewChange,
+            label = "Show Most Used",
+            value = showMostUsedPreview,
+            onValueChange = onShowMostUsedPreviewChange,
         )
         SelectSettingRow(
             label = "Scroll Direction",
@@ -285,20 +309,32 @@ private fun SettingsModeContent(
 @Composable
 private fun SelectionTray(selected: List<String>) {
     if (selected.isEmpty()) return
-    LightText(
-        text = selected.joinToString(""),
-        variant = LightTextVariant.Subtitle,
-        maxLines = 1,
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = HEADER_HEIGHT_GRID_UNITS.gridUnitsAsDp())
             .background(LightThemeTokens.colors.background)
             .padding(
-                horizontal = 1f.gridUnitsAsDp(),
+                horizontal = SELECTION_HORIZONTAL_PADDING_GRID_UNITS.gridUnitsAsDp(),
                 vertical = 0.5f.gridUnitsAsDp(),
-            )
-            .horizontalScroll(rememberScrollState()),
-    )
+            ),
+    ) {
+        LightText(
+            text = selected.joinToString(""),
+            variant = LightTextVariant.Subtitle,
+            maxLines = 1,
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+        )
+        Spacer(modifier = Modifier.height(0.4f.gridUnitsAsDp()))
+        Spacer(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(SELECTION_UNDERLINE_THICKNESS_PX.designVerticalPxToDp())
+                .background(LightThemeTokens.colors.content),
+        )
+    }
 }
 
 @Composable
@@ -313,12 +349,7 @@ private fun PlaceholderContent(text: String) {
     }
 }
 
-/**
- * A plain LightTopBar hardcodes its buttons to LightTextVariant.Fine internally (not
- * overridable), but the SDK's own "primary bottom action" buttons — e.g. the weather
- * example's "THIS WEEK" — use LightTextVariant.Button. COPY/CLEAR are that same kind of
- * primary action, so we render them directly instead of going through LightTopBar.
- */
+// LightTopBar locks its buttons to Fine, and COPY/CLEAR need the Button variant
 @Composable
 private fun EmojiHeaderBar(
     leftLabel: String,
