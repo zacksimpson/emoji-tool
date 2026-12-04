@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -52,7 +51,7 @@ private const val HEADER_HORIZONTAL_PADDING_GRID_UNITS = 1f
 private const val SELECTION_UNDERLINE_THICKNESS_PX = 4f
 // wider than the grid padding so the line ends with the outer emojis, not their cells
 private const val SELECTION_HORIZONTAL_PADDING_GRID_UNITS = 2f
-private const val CATEGORY_JUMP_OFFSET_GRID_UNITS = 4f
+private const val CATEGORY_JUMP_OFFSET_GRID_UNITS = 3f
 
 @InitialScreen
 class EmojiToolScreen(private val sealedActivity: SealedLightActivity) :
@@ -105,7 +104,7 @@ class EmojiToolScreen(private val sealedActivity: SealedLightActivity) :
                             showMostUsedPreview = showMostUsedPreview,
                             mostUsedPreview = mostUsedPreview,
                             horizontalLayout = horizontalLayout,
-                            gridState = viewModel.gridState,
+                            columnState = viewModel.columnState,
                             rowState = viewModel.rowState,
                             onCopy = viewModel::copySelection,
                             onClear = viewModel::clearSelection,
@@ -127,6 +126,7 @@ class EmojiToolScreen(private val sealedActivity: SealedLightActivity) :
                             selected = selected,
                             copied = copied,
                             recents = recentsSnapshot,
+                            horizontalLayout = horizontalLayout,
                             onCopy = viewModel::copySelection,
                             onClear = viewModel::clearSelection,
                             onEmojiTap = viewModel::selectEmoji,
@@ -159,7 +159,7 @@ private fun GridModeContent(
     showMostUsedPreview: Boolean,
     mostUsedPreview: List<String>,
     horizontalLayout: Boolean,
-    gridState: LazyGridState,
+    columnState: LazyListState,
     rowState: LazyListState,
     onCopy: () -> Unit,
     onClear: () -> Unit,
@@ -183,7 +183,7 @@ private fun GridModeContent(
                 showMostUsedPreview = showMostUsedPreview,
                 mostUsedPreview = mostUsedPreview,
                 horizontalLayout = horizontalLayout,
-                gridState = gridState,
+                columnState = columnState,
                 rowState = rowState,
                 modifier = Modifier
                     .weight(1f)
@@ -204,7 +204,8 @@ private fun GridModeContent(
             )
         }
 
-        SelectionTray(selected)
+        // the vertical layout has narrower columns to make room for its scroll bar
+        SelectionTray(selected, narrowColumns = !horizontalLayout)
     }
 }
 
@@ -229,6 +230,7 @@ private fun RecentsModeContent(
     selected: List<String>,
     copied: Boolean,
     recents: List<String>,
+    horizontalLayout: Boolean,
     onCopy: () -> Unit,
     onClear: () -> Unit,
     onEmojiTap: (String) -> Unit,
@@ -247,7 +249,7 @@ private fun RecentsModeContent(
                 if (recents.isEmpty()) {
                     PlaceholderContent("Tap emoji to build your Recents list.")
                 } else {
-                    RecentsGrid(recents = recents, onEmojiTap = onEmojiTap)
+                    RecentsGrid(recents, horizontalLayout, onEmojiTap)
                 }
             }
 
@@ -258,35 +260,45 @@ private fun RecentsModeContent(
             )
         }
 
-        SelectionTray(selected)
+        SelectionTray(selected, narrowColumns = !horizontalLayout)
     }
 }
 
+// laid out like the main grid so nothing shifts when switching between them
 @Composable
 private fun RecentsGrid(
     recents: List<String>,
+    horizontalLayout: Boolean,
     onEmojiTap: (String) -> Unit,
 ) {
-    val horizontalPadding = HEADER_HORIZONTAL_PADDING_GRID_UNITS.gridUnitsAsDp()
-    val cellSize = rememberEmojiCellSize(RECENTS_COLUMNS, horizontalPadding)
+    val startPadding = PADDING_GRID_UNITS.gridUnitsAsDp()
+    val endPadding = if (horizontalLayout) {
+        startPadding
+    } else {
+        SCROLL_BAR_SPACE_GRID_UNITS.gridUnitsAsDp()
+    }
+    val cellSize = rememberEmojiCellSize(RECENTS_COLUMNS, (startPadding + endPadding) / 2)
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(RECENTS_COLUMNS),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = horizontalPadding),
+        contentPadding = PaddingValues(start = startPadding, end = endPadding),
     ) {
-        // Matches EmojiGrid's per-category header spacing so the SelectionTray overlay — which
-        // sits at a fixed height right below the COPY/CLEAR header — always lands on a label
-        // rather than the first row of real emoji, on this screen too.
         item(span = { GridItemSpan(maxLineSpan) }) {
-            LightText(
-                text = "Recents",
-                variant = LightTextVariant.Detail,
-                modifier = Modifier.padding(
-                    top = 1.5f.gridUnitsAsDp(),
-                    bottom = 0.5f.gridUnitsAsDp(),
-                ),
-            )
+            if (horizontalLayout) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = startPadding)
+                        .height(HORIZONTAL_HEADER_HEIGHT_GRID_UNITS.gridUnitsAsDp()),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    SectionLabel("Recents")
+                }
+            } else {
+                Box(modifier = Modifier.height(cellSize), contentAlignment = Alignment.BottomStart) {
+                    SectionLabel("Recents", Modifier.padding(bottom = 0.5f.gridUnitsAsDp()))
+                }
+            }
         }
         itemsIndexed(recents, key = { index, _ -> index }) { _, emoji ->
             EmojiCell(emoji = emoji, cellSize = cellSize, onClick = { onEmojiTap(emoji) })
@@ -328,16 +340,22 @@ private fun SettingsModeContent(
  * tap. As an overlay, appearing/disappearing never moves anything underneath it.
  */
 @Composable
-private fun SelectionTray(selected: List<String>) {
+private fun SelectionTray(selected: List<String>, narrowColumns: Boolean = false) {
     if (selected.isEmpty()) return
+    // the background has to stop short of the scroll bar or it paints over it. the line still
+    // ends with the last column either way
+    val scrollBarSpace = if (narrowColumns) SCROLL_BAR_SPACE_GRID_UNITS else 0f
+    val lineEndPadding = if (narrowColumns) 1f else SELECTION_HORIZONTAL_PADDING_GRID_UNITS
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = HEADER_HEIGHT_GRID_UNITS.gridUnitsAsDp())
+            .padding(top = HEADER_HEIGHT_GRID_UNITS.gridUnitsAsDp(), end = scrollBarSpace.gridUnitsAsDp())
             .background(LightThemeTokens.colors.background)
             .padding(
-                horizontal = SELECTION_HORIZONTAL_PADDING_GRID_UNITS.gridUnitsAsDp(),
-                vertical = 0.5f.gridUnitsAsDp(),
+                start = SELECTION_HORIZONTAL_PADDING_GRID_UNITS.gridUnitsAsDp(),
+                end = lineEndPadding.gridUnitsAsDp(),
+                top = 0.5f.gridUnitsAsDp(),
+                bottom = 0.5f.gridUnitsAsDp(),
             ),
     ) {
         LightText(

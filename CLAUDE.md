@@ -64,9 +64,13 @@ sdk/.gitkeep              — placeholder so Gradle's structural `:sdk` parent p
     inside a `LightScreen`.
 - **`EmojiCell`'s tap handling is a raw `pointerInput` gesture**, not `Modifier.clickable`:
   `clickable` delays/suppresses its press interaction inside scrollable containers (to avoid a
-  ripple flash during scroll flings), so a fast tap inside the `LazyVerticalGrid` never reported
+  ripple flash during scroll flings), so a fast tap inside a lazy list never reported
   `isPressed` in time for the press-scale animation to render. The gesture mirrors the LP3
   keyboard's own `keyInput` modifier (`awaitFirstDown` → `waitForUpOrCancellation`).
+- **The vertical grid is a list of 6-emoji rows, not a `LazyVerticalGrid`.** The SDK scroll
+  indicator (`LightLazyScrollView`) needs a list with equal height items, so category headers are
+  one cell tall. Category jump positions in `EmojiGrid.kt` count rows, and Recents mirrors the
+  same spacing so nothing shifts between the two. Horizontal mode has no indicator.
 - **Search types through the SDK's `editText`**, which opens the keyboard full screen. The search
   icon opens it straight away, submitting switches to the `Search` results mode, and tapping the
   query there edits it. Cancelling leaves you where you were. The query lives in the ViewModel so

@@ -1,7 +1,6 @@
 package com.zacksimpson.emojis
 
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.lifecycle.viewModelScope
 import com.thelightphone.sdk.LightViewModel
 import kotlinx.coroutines.delay
@@ -25,7 +24,7 @@ class EmojiToolViewModel(private val recentsStore: RecentsStore) : LightViewMode
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-    val gridState = LazyGridState()
+    val columnState = LazyListState()
     val rowState = LazyListState()
 
     val sortMode: StateFlow<SortMode> = recentsStore.sortMode
@@ -75,7 +74,7 @@ class EmojiToolViewModel(private val recentsStore: RecentsStore) : LightViewMode
     // topOffsetPx drops the header below where the selection tray sits
     fun jumpToCategory(category: Int, topOffsetPx: Int) {
         val mostUsedCount = if (showMostUsedPreview.value) _mostUsedPreview.value.size else 0
-        gridState.requestScrollToItem(verticalCategoryPosition(category, mostUsedCount), -topOffsetPx)
+        columnState.requestScrollToItem(verticalCategoryPosition(category, mostUsedCount), -topOffsetPx)
         rowState.requestScrollToItem(horizontalCategoryPosition(category, mostUsedCount))
         _mode.value = EmojiMode.Grid
     }
@@ -85,7 +84,7 @@ class EmojiToolViewModel(private val recentsStore: RecentsStore) : LightViewMode
     }
 
     fun closeToGrid() {
-        gridState.requestScrollToItem(0)
+        columnState.requestScrollToItem(0)
         rowState.requestScrollToItem(0)
         _mostUsedPreview.value = recentsStore.mostUsedPreview.value
         _mode.value = EmojiMode.Grid
